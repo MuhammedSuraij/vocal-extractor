@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Vocal Extractor</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            surface: "#0b0f19"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html,
+    body {
+      overflow-x: hidden;
+      background-color: #09090b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .glass-card {
+      background: linear-gradient(160deg, rgba(24, 24, 27, 0.84), rgba(15, 23, 42, 0.72));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .glow-border {
+      box-shadow:
+        0 0 0 1px rgba(34, 211, 238, 0.22),
+        0 12px 38px -12px rgba(34, 211, 238, 0.24),
+        0 0 28px -16px rgba(139, 92, 246, 0.35);
+    }
+
+    input[type="range"].audio-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(63, 63, 70, 0.75);
+      outline: none;
+    }
+
+    input[type="range"].audio-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      border: 2px solid #09090b;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+      cursor: pointer;
+    }
+
+    input[type="range"].audio-scrubber::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      border: 2px solid #09090b;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+  <!-- Ambient background glow -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+    <div class="absolute -top-28 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-cyan-500/15 blur-3xl"></div>
+    <div class="absolute bottom-0 right-0 h-64 w-64 rounded-full bg-violet-500/10 blur-3xl"></div>
+  </div>
+
+  <main class="relative mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-10 pt-5">
+    <!-- Top Header -->
+    <header class="mb-5 flex items-center justify-between gap-2">
+      <div class="flex min-w-0 items-center gap-3">
+        <img src="/icons/icon-192.png" alt="Vocal Extractor"
+          class="h-10 w-10 shrink-0 rounded-xl border border-cyan-400/30 shadow-md shadow-cyan-500/15" />
+        <div class="min-w-0">
+          <h1 class="truncate text-lg font-semibold tracking-tight text-white">Vocal Extractor</h1>
+          <p class="truncate text-xs text-zinc-400">htdemucs • private local &amp; Colab</p>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <span id="status-pill"
+          class="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-2.5 py-1 text-[11px] font-medium text-zinc-300">
+          <span id="status-dot" class="h-2 w-2 rounded-full bg-zinc-500"></span>
+          <span id="status-text">Checking...</span>
+        </span>
+        <button id="settings-toggle" type="button" aria-label="Backend server settings"
+          class="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 transition hover:border-cyan-400/40 hover:text-white active:scale-95">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Optional Backend URL Drawer (for offloading to Google Colab) -->
+    <section id="settings-panel" class="glass-card mb-4 hidden rounded-2xl border border-zinc-800/90 p-4 shadow-xl">
+      <div class="mb-2 flex items-center justify-between">
+        <h2 class="text-sm font-medium text-zinc-100">Backend Connection</h2>
+        <button id="settings-close" type="button" class="text-xs text-zinc-400 hover:text-zinc-200">Close</button>
+      </div>
+      <p class="mb-3 text-xs leading-relaxed text-zinc-400">
+        Leave blank to use this server (laptop Wi-Fi), or paste your Google Colab HTTPS tunnel URL.
+      </p>
+      <div class="flex flex-col gap-2">
+        <input id="backend-url-input" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com"
+          class="min-h-[44px] w-full rounded-xl border border-zinc-700/80 bg-zinc-950/80 px-3 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-cyan-400" />
+        <div class="flex gap-2">
+          <button id="save-backend-btn" type="button"
+            class="min-h-[44px] flex-1 rounded-xl bg-cyan-500/20 px-3 text-sm font-medium text-cyan-200 ring-1 ring-cyan-400/40 transition active:scale-[0.98]">
+            Save &amp; Test
+          </button>
+          <button id="reset-backend-btn" type="button"
+            class="min-h-[44px] rounded-xl border border-zinc-700/80 bg-zinc-900 px-3 text-sm text-zinc-300 transition active:scale-[0.98]">
+            Use Local
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Friendly Inline Error Banner -->
+    <div id="error-banner" role="alert"
+      class="mb-4 hidden rounded-2xl border border-rose-500/40 bg-rose-950/40 p-3.5 text-sm text-rose-100 backdrop-blur-md">
+      <div class="flex items-start gap-2.5">
+        <svg class="mt-0.5 h-5 w-5 shrink-0 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+        </svg>
+        <div class="min-w-0 flex-1">
+          <p id="error-message" class="break-words text-xs leading-relaxed text-rose-100"></p>
+        </div>
+        <button id="error-dismiss" type="button" aria-label="Dismiss error"
+          class="shrink-0 rounded-lg px-1.5 py-0.5 text-xs text-rose-300 hover:bg-rose-900/40">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Extraction Card -->
+    <section class="glass-card glow-border rounded-3xl p-4 sm:p-5">
+      <!-- Upload Zone -->
+      <div>
+        <input id="audio-input" type="file" accept=".mp3,.wav,.m4a,.flac,.ogg,audio/*" class="sr-only" />
+
+        <label id="upload-dropzone" for="audio-input"
+          class="flex min-h-[144px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-cyan-400/35 bg-zinc-950/55 px-4 py-6 text-center transition hover:border-cyan-400/65 hover:bg-zinc-900/60 active:scale-[0.99]">
+          <div
+            class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 ring-1 ring-cyan-400/30">
+            <svg class="h-6 w-6 text-cyan-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+            </svg>
+          </div>
+          <p class="text-sm font-medium text-zinc-100">Tap to choose a song</p>
+          <p class="mt-1 text-xs text-zinc-400">MP3, WAV, M4A, FLAC, or OGG</p>
+        </label>
+
+        <!-- Selected File Info -->
+        <div id="file-card"
+          class="hidden items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3.5">
+          <div class="flex min-w-0 items-center gap-3">
+            <div
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-400/25">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p id="file-name" class="truncate text-sm font-medium text-zinc-100"></p>
+              <p id="file-meta" class="mt-0.5 text-xs text-zinc-400"></p>
+            </div>
+          </div>
+          <button id="change-file-btn" type="button"
+            class="min-h-[40px] shrink-0 rounded-xl border border-zinc-700/80 bg-zinc-900 px-3 text-xs font-medium text-zinc-200 transition hover:border-cyan-400/50 active:scale-95">
+            Change
+          </button>
+        </div>
+      </div>
+
+      <!-- Separation Controls -->
+      <div class="mt-4 space-y-3">
+        <div class="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-950/55 p-2.5">
+          <div class="pl-1">
+            <p class="text-xs font-medium text-zinc-200">Output Format</p>
+            <p class="text-[11px] text-zinc-400">MP3 saves phone space</p>
+          </div>
+          <div class="grid grid-cols-2 gap-1 rounded-xl bg-zinc-900 p-1 ring-1 ring-zinc-800">
+            <button type="button" data-format="mp3"
+              class="format-btn min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition">
+              .MP3
+            </button>
+            <button type="button" data-format="wav"
+              class="format-btn min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition">
+              .WAV
+            </button>
+          </div>
+        </div>
+
+        <label for="trim-silence-toggle"
+          class="flex min-h-[54px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-950/55 p-2.5 pl-3.5">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-zinc-200">Clean Noise &amp; Trim Gaps</p>
+            <p class="text-[11px] text-zinc-400">Removes light thuds &amp; cuts blank parts &gt;1s to 1s</p>
+          </div>
+          <div class="relative shrink-0">
+            <input id="trim-silence-toggle" type="checkbox" checked class="peer sr-only" />
+            <div
+              class="h-7 w-12 rounded-full bg-zinc-800 ring-1 ring-zinc-700 transition peer-checked:bg-cyan-400 peer-checked:ring-cyan-300">
+            </div>
+            <div
+              class="pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-full bg-zinc-300 transition-transform peer-checked:translate-x-5 peer-checked:bg-zinc-950">
+            </div>
+          </div>
+        </label>
+
+        <button id="extract-btn" type="button" disabled
+          class="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-500 px-5 text-sm font-semibold text-zinc-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span id="extract-btn-label">Extract Vocals</span>
+        </button>
+      </div>
+
+      <!-- Upload & Processing Progress -->
+      <div id="progress-panel" class="mt-4 hidden rounded-2xl border border-cyan-500/25 bg-zinc-950/75 p-4">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span id="progress-stage" class="truncate text-xs font-medium text-cyan-200">Uploading...</span>
+          <span id="progress-pct" class="shrink-0 font-mono text-xs font-semibold text-zinc-200">0%</span>
+        </div>
+        <div class="h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
+          <div id="progress-bar"
+            class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all duration-300">
+          </div>
+        </div>
+        <p id="progress-hint" class="mt-2 text-[11px] text-zinc-400">
+          Keep this tab open while Demucs isolates the vocals.
+        </p>
+      </div>
+    </section>
+
+    <!-- In-App Player & Download Section -->
+    <section id="result-panel" class="glass-card glow-border mt-4 hidden rounded-3xl p-4 sm:p-5">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Preview &amp; Export</h2>
+          <p id="result-subtitle" class="text-[11px] text-zinc-400">Instant synced A/B comparison</p>
+        </div>
+        <span
+          class="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+          Ready
+        </span>
+      </div>
+
+      <!-- A/B Toggle -->
+      <div class="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl bg-zinc-950/80 p-1.5 ring-1 ring-zinc-800">
+        <button id="ab-vocals-btn" type="button" class="min-h-[44px] rounded-xl text-xs font-semibold transition">
+          Isolated Vocals
+        </button>
+        <button id="ab-original-btn" type="button" class="min-h-[44px] rounded-xl text-xs font-semibold transition">
+          Original Track
+        </button>
+      </div>
+
+      <!-- Built-in Minimal Audio Player -->
+      <div class="rounded-2xl border border-zinc-800/90 bg-zinc-950/70 p-3.5">
+        <div class="flex items-center gap-3">
+          <button id="play-pause-btn" type="button" aria-label="Play or pause preview"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-cyan-400 text-zinc-950 shadow-md shadow-cyan-500/25 transition hover:brightness-110 active:scale-95">
+            <svg id="play-icon" class="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+            <svg id="pause-icon" class="hidden h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+            </svg>
+          </button>
+
+          <div class="min-w-0 flex-1">
+            <input id="audio-scrubber" type="range" min="0" max="100" step="0.1" value="0"
+              aria-label="Seek audio position" class="audio-scrubber w-full" />
+            <div class="mt-1.5 flex items-center justify-between font-mono text-[11px] text-zinc-400">
+              <span id="time-current">0:00</span>
+              <span id="active-track-label" class="font-sans text-[11px] font-medium text-cyan-300">Vocals</span>
+              <span id="time-total">0:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download & Reset Actions -->
+      <div class="mt-4 flex flex-col gap-2.5">
+        <button id="download-btn" type="button"
+          class="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-105 active:scale-[0.98]">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>Download Vocals</span>
+        </button>
+
+        <button id="reset-btn" type="button"
+          class="min-h-[44px] w-full rounded-2xl border border-zinc-800 bg-zinc-900/70 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white active:scale-[0.98]">
+          Extract Another Song
+        </button>
+      </div>
+
+      <p id="privacy-note" class="mt-3 text-center text-[11px] text-zinc-500">
+        Temporary server files auto-clean after download or 30 minutes.
+      </p>
+    </section>
+
+    <footer class="mt-auto pt-6 text-center text-[11px] text-zinc-500">
+      Personal use only • No accounts, no tracking, no cloud storage
+      <p>Developed by <a href="https://www.linkedin.com/in/muhammed-suraij-cv/">Muhammed Suraij</a></p>
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+
+</html>
